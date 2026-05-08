@@ -3,10 +3,10 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - develop
+      - Anko
   pull_request:
     branches:
-      - develop
+      - Anko
 
 jobs:
   build:
