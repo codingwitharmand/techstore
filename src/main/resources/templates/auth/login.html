@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Sign in · TechStore</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+<main class="auth-card">
+    <div class="text-center mb-4">
+        <span class="brand-mark brand-mark-lg mb-3" aria-hidden="true"><i class="bi bi-cpu"></i></span>
+        <h1 class="h4 fw-bold mb-1">Sign in to TechStore</h1>
+        <p class="text-secondary mb-0">Welcome back. Enter your details to continue.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="alert alert-danger d-flex gap-2 align-items-center" role="alert" th:if="${param.error}">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                <span>Incorrect username or password.</span>
+            </div>
+            <div class="alert alert-warning d-flex gap-2 align-items-center" role="alert" th:if="${param.locked}">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <span>Too many failed attempts. This account is locked for a few minutes.</span>
+            </div>
+            <div class="alert alert-warning d-flex gap-2 align-items-center" role="alert" th:if="${param.disabled}">
+                <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                <span>This account is disabled. Contact an administrator.</span>
+            </div>
+            <div class="alert alert-success d-flex gap-2 align-items-center" role="status" th:if="${param.logout}">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <span>You have been signed out.</span>
+            </div>
+            <div class="alert alert-info d-flex gap-2 align-items-center" role="status" th:if="${param.expired}">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span>Your session has ended. Please sign in again.</span>
+            </div>
+
+            <form th:action="@{/login}" method="post" data-submit-guard>
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username or email</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
+                        <input type="text" class="form-control" id="username" name="username" autocomplete="username"
+                               autocapitalize="none" spellcheck="false" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                        <input type="password" class="form-control" id="password" name="password"
+                               autocomplete="current-password" required>
+                        <button class="btn btn-light" type="button" data-toggle-password="password" aria-label="Show password">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    Sign in <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    <p class="text-center small text-secondary mt-4">Need access? Ask an administrator to create an account for you.</p>
+</main>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

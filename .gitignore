@@ -1,0 +1,15 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets: never commit these
+.env
+github-deploy-key
+github-deploy-key.pub
+*.pem

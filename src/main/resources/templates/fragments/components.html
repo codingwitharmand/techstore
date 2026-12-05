@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Pagination that keeps the current filters. page: a Spring Data Page; baseUrl: the current URL without "page". -->
+<nav th:fragment="pagination(page, baseUrl)" th:if="${page.totalPages > 1}" aria-label="Pagination"
+     th:with="first=${page.number - 2 < 0 ? 0 : page.number - 2},
+              last=${page.number + 2 > page.totalPages - 1 ? page.totalPages - 1 : page.number + 2}">
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="@{${baseUrl}(page=${page.number - 1})}" aria-label="Previous page">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </a>
+        </li>
+        <li class="page-item" th:each="i : ${#numbers.sequence(first, last)}"
+            th:classappend="${i == page.number} ? 'active'">
+            <a class="page-link num" th:href="@{${baseUrl}(page=${i})}" th:text="${i + 1}"
+               th:attrappend="aria-current=${i == page.number} ? 'page'">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="@{${baseUrl}(page=${page.number + 1})}" aria-label="Next page">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+
+<!-- "Showing 1-10 of 42 products" -->
+<span th:fragment="pageSummary(page, noun)" class="small text-secondary num"
+      th:if="${page.totalElements > 0}"
+      th:text="|Showing ${page.number * page.size + 1}–${page.number * page.size + page.numberOfElements} of ${page.totalElements} ${noun}|">
+    Showing 1–10 of 42
+</span>
+
+</body>
+</html>

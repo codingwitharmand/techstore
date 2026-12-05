@@ -1,41 +1,52 @@
-version: '3.8'
+# Secrets and settings come from a .env file next to this one (copy .env.example).
+name: techstore
 
 volumes:
   mysql-data:
+
 networks:
-  spring-boot-mysql-network:
-    name: spring-boot-mysql-network
+  techstore:
+
 services:
   mysqldb:
-    image: mysql:lts
-    command: --mysql-native-password=ON
+    image: mysql:9.7
+    restart: unless-stopped
+    # Reachable from the host only (for backups / admin tools), never from outside.
     ports:
-      - "3308:3306"
+      - "127.0.0.1:3308:3306"
     environment:
-      - MYSQL_DATABASE=techstore
-      - MYSQL_USER=techstore_user
-      - MYSQL_PASSWORD=4/OobApyR7HLWGWR/2xzGVAzYnqoLzFbCxT/kNVVDXs=
-      - MYSQL_ROOT_PASSWORD=wxxQizIsNjvotettRgDCF9bsRRaucM2OUq6+z/J3cIY=
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-techstore}
+      MYSQL_USER: ${MYSQL_USER:-techstore_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     networks:
-      - spring-boot-mysql-network
+      - techstore
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      retries: 5
-      interval: 3s
-      timeout: 30s
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
   techstore:
     build: .
+    image: techstore:latest
+    restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:8080"
     depends_on:
       mysqldb:
         condition: service_healthy
     environment:
-      - SPRING_PROFILES_ACTIVE=dev
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysqldb:3306/techstore
-      - SPRING_DATASOURCE_USERNAME=techstore_user
-      - SPRING_DATASOURCE_PASSWORD=4/OobApyR7HLWGWR/2xzGVAzYnqoLzFbCxT/kNVVDXs=
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/${MYSQL_DATABASE:-techstore}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-techstore_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@techstore.local}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     networks:
-      - spring-boot-mysql-network
+      - techstore

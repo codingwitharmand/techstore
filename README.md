@@ -1,88 +1,96 @@
 # Tech Store - Spring Boot Web App
 
-Tech Store is a web application that allows users to perform CRUD operations on tech products. Built using Spring Boot, the app uses Thymeleaf for templating and MySQL for data storage. The application is containerized with Docker and Docker Compose for easy deployment.
+Tech Store is a web application to manage a catalog of tech products (laptops, smartphones, tablets).
+It is built with Spring Boot 3.5, Thymeleaf and Bootstrap 5.3 (with Bootstrap Icons), stores its data in MySQL,
+and ships with Docker Compose and a GitHub Actions pipeline.
 
 ## Features
 
-- CRUD operations on tech products
-- User authentication using Spring Security
-- Support for multiple profiles: `local` and `dev`
-- CI/CD pipeline to deploy on VPS using GitHub Actions
+- Product catalog with search, type filter, sorting and pagination
+- User management: administrators create, edit, disable, unlock and delete accounts
+- Three roles:
+  - **Administrator**: full access, including user management
+  - **Manager**: can add, edit and delete products
+  - **Viewer**: read-only access to products
+- Profile page where each user updates their details and password
+- Security: BCrypt passwords, CSRF protection, POST-only changes, a strict Content Security Policy,
+  account lockout after 5 failed sign-ins (15 minutes), and sessions that end immediately when an account is
+  disabled, deleted, or has its role or password changed by an administrator
+- Database schema versioned with Flyway, checked by Hibernate on start (`ddl-auto: validate`)
+- Health checks at `/actuator/health` (liveness and readiness probes), graceful shutdown, non-root Docker image
 
 ---
 
 ## Getting Started
 
-### Running Locally
-
-Ensure Docker and Docker Compose are installed on your machine. Clone this repository and navigate to the project root.
-
-Run the following command to start the app:
+### Running with Docker Compose
 
 ```bash
-docker-compose up -d
+cp .env.example .env      # then set the passwords in .env
+mvn -B verify             # builds target/techstore.jar
+docker-compose up --build -d
 ```
 
-Once the application is running, you can access it in your browser at [http://localhost:8080](http://localhost:8080). You will be prompted with a login page.
+Open [http://localhost:8080](http://localhost:8080).
 
-Use the following credentials to log in:
+### First sign-in
 
-- **Username**: `admin`
-- **Password**: `admin`
+On first start, when the database has no users, the app creates an administrator:
 
-### Dependencies
+- username `APP_ADMIN_USERNAME` (default `admin`), email `APP_ADMIN_EMAIL`
+- password `APP_ADMIN_PASSWORD`. If it is empty, a random password is generated and printed **once** in the logs:
 
-The application relies on the following dependencies:
+```bash
+docker-compose logs techstore | grep -A1 "Generated password"
+```
 
-- **[Spring Web](https://spring.io/projects/spring-boot#overview)**: For building the web layer of the application.
-- **[Spring Security](https://spring.io/projects/spring-security)**: For implementing authentication and authorization.
-- **[Spring Validation](https://docs.spring.io/spring-framework/docs/4.1.x/spring-framework-reference/html/validation.html)**: For validating user input and data.
-- **[Spring Data JPA](https://spring.io/projects/spring-data-jpa)**: For interacting with the database using JPA.
-- **[MySQL Connector](https://mvnrepository.com/artifact/mysql/mysql-connector-java)**: For establishing a connection between the application and MySQL database.
-- **[Thymeleaf](https://www.thymeleaf.org/)**: For server-side rendering of HTML templates.
+Sign in, change the password from **Your profile**, then create the other accounts under **Users**.
+Users can sign in with their username or their email.
+
+### Running from the IDE
+
+Start the app with the `local` profile. It uses the MySQL database configured in `application-local.yaml`
+and loads sample products.
+
+---
+
+## Configuration
+
+Settings are read from environment variables (in Docker, from the `.env` file; see `.env.example`):
+
+| Variable | Purpose |
+| --- | --- |
+| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | MySQL database and credentials |
+| `SPRING_PROFILES_ACTIVE` | `prod` (default) or `dev` |
+| `APP_PORT` | Port published on the host (default `8080`) |
+| `APP_ADMIN_USERNAME`, `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | First administrator, created only when there are no users |
+| `SESSION_COOKIE_SECURE` | Set to `true` once the app is served over HTTPS |
+
+> **Note:** Never commit `.env`. Generate strong secrets with `openssl rand -base64 32`.
+
+### Profiles
+
+- **`local`**: development from the IDE against a local MySQL, with sample products and no template caching.
+- **`dev`**: same as production plus the sample products and verbose logs.
+- **`prod`**: no sample data, quiet logs.
+
+### Database migrations
+
+Migrations live in `src/main/resources/db/migration` and run automatically on start.
+Sample products (`db/seed`) only load with the `local` and `dev` profiles.
+A database created by an older version of the app (Hibernate `ddl-auto`) is detected and upgraded in place:
+existing products are kept.
 
 ---
 
 ## Project Structure
 
-The application is organized into the following packages:
-
-- **`config`**: Contains Spring Security configuration, defining a single user (`admin/admin`).
-- **`controller`**: Houses the REST controller to handle incoming requests.
-- **`model`**: Defines the `Product` entity with the following fields:
-    - `id`: Unique identifier
-    - `productType`: Enum representing the type of product (`SMARTPHONE`, `TABLET`, `LAPTOP`)
-    - `brand`: Product brand
-    - `model`: Product model
-    - `price`: Price of the product
-    - `year`: Year of manufacture
-- **`repository`**: Contains JPA repositories for database interactions.
-
----
-
-## Environment Variables
-
-Environment variables for the MySQL configuration are defined in the `docker-compose.yml` file. These include:
-
-- `MYSQL_ROOT_PASSWORD`
-- `MYSQL_DATABASE`
-- `MYSQL_USER`
-- `MYSQL_PASSWORD`
-
-> **Note:** For production, replace the default password with a secure one. You can use OpenSSL to generate a password:
-
-```bash
-openssl rand -base64 12
-```
-
----
-
-## Profiles
-
-The application supports two profiles:
-
-- **`local`**: Configured for local development (You can custom application.yml to add your local database credentials)
-- **`dev`**: Used for CI/CD in GitHub Actions using the database information in `docker-compose.yml`..
+- **`config`**: security (roles, login, session handling, headers) and `app.*` settings.
+- **`product`**: product entity, repository, service, form and controller.
+- **`user`**: user accounts, roles, login lockout, first administrator, user administration and profile pages.
+- **`web`**: home and login routes, and helpers shared by the views.
+- **`common`**: exceptions and small helpers.
+- **`templates`**: Thymeleaf views sharing one layout (`fragments/layout.html`).
 
 ---
 
@@ -212,15 +220,12 @@ The application includes a GitHub Actions pipeline for continuous integration an
 ### Key Steps in the Pipeline
 
 1. **Code Checkout**: The repository is cloned using the `actions/checkout` action.
-2. **Java Setup**: Configures JDK 17 using the Temurin distribution.
+2. **Java Setup**: Configures JDK 21 using the Temurin distribution.
 3. **Maven Dependency Cache**: Speeds up builds by caching Maven dependencies.
-4. **Build**: Packages the application using the `dev` profile.
+4. **Build**: Runs the tests and packages the application (`mvn verify`).
 5. **File Transfer**: Uses SSH to copy the application JAR, Docker Compose file, and Dockerfile to the VPS.
-6. **Deployment**: Deploys the application to the VPS by:
-    - Bringing down any running containers.
-    - Pulling the latest Docker images.
-    - Rebuilding and restarting the containers.
-    - Cleaning up unused Docker images.
+6. **Deployment** (pushes to `develop` only): rebuilds and restarts the containers on the VPS, then removes unused images.
+   The deployment stops if `/opt/techstore/.env` is missing: create it once on the VPS from `.env.example`.
 
 > **Note**: Ensure the following secrets are set up in your GitHub repository:
 > - `VPS_IP`: The IP address of your VPS.

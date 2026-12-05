@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(title, content, section)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:replace="${title}">TechStore</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/dist/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light" href="#main">Skip to content</a>
+
+<nav class="navbar navbar-expand-md app-navbar sticky-top" aria-label="Main navigation">
+    <div class="container-xl">
+        <a class="navbar-brand" th:href="@{/products}">
+            <span class="brand-mark" aria-hidden="true"><i class="bi bi-cpu"></i></span>
+            TechStore
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"
+                sec:authorize="isAuthenticated()">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav" sec:authorize="isAuthenticated()">
+            <ul class="navbar-nav me-auto ms-md-4 gap-md-1 mt-3 mt-md-0">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/products}"
+                       th:classappend="${section == 'products'} ? 'active'"
+                       th:attrappend="aria-current=${section == 'products'} ? 'page'">
+                        <i class="bi bi-box-seam" aria-hidden="true"></i> Products
+                    </a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/users}"
+                       th:classappend="${section == 'users'} ? 'active'"
+                       th:attrappend="aria-current=${section == 'users'} ? 'page'">
+                        <i class="bi bi-people" aria-hidden="true"></i> Users
+                    </a>
+                </li>
+            </ul>
+            <div class="dropdown my-2 my-md-0">
+                <button class="btn user-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="avatar avatar-sm" aria-hidden="true"
+                          th:text="${currentUser != null} ? ${currentUser.initials} : ${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">A</span>
+                    <span class="fw-medium" th:text="${currentUser != null} ? ${currentUser.fullName} : ${#authentication.name}">Admin</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li class="px-2 py-2" th:if="${currentUser != null}">
+                        <div class="fw-semibold" th:text="${currentUser.fullName}">Admin</div>
+                        <div class="small text-secondary text-truncate" th:text="${currentUser.email}">admin@example.com</div>
+                        <span class="badge-soft badge-primary mt-2">
+                            <i class="bi" th:classappend="${currentUser.role.icon}" aria-hidden="true"></i>
+                            <span th:text="${currentUser.role.label}">Administrator</span>
+                        </span>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" th:href="@{/profile}" th:classappend="${section == 'profile'} ? 'active'">
+                            <i class="bi bi-person-circle" aria-hidden="true"></i> Your profile
+                        </a>
+                    </li>
+                    <li>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="dropdown-item">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="flash-stack" aria-live="polite">
+    <div th:if="${flashSuccess}" class="alert alert-success alert-dismissible fade show" role="status" data-autodismiss>
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span class="me-4" th:text="${flashSuccess}">Saved.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${flashError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+        <span class="me-4" th:text="${flashError}">Something went wrong.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<div class="app-main container-xl py-4 py-lg-5" id="main">
+    <div th:replace="${content}"></div>
+</div>
+
+<footer class="app-footer">
+    <div class="container-xl d-flex justify-content-between">
+        <span>&copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> TechStore</span>
+        <span class="d-none d-sm-inline">Product inventory</span>
+    </div>
+</footer>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body p-4">
+                <div class="d-flex gap-3">
+                    <span class="icon-tile icon-tile-danger" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+                    <div>
+                        <h2 class="h5 fw-semibold mb-1" id="confirmModalTitle" data-confirm-title>Are you sure?</h2>
+                        <p class="text-secondary mb-0" data-confirm-message></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" data-confirm-accept>Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

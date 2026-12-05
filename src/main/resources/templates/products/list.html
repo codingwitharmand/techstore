@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, 'products')}">
+<head>
+    <title>Products · TechStore</title>
+</head>
+<body>
+<main th:with="canManage=${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')')},
+               filtered=${(q != null and !#strings.isEmpty(q)) or type != null}">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Products</h1>
+            <p class="page-subtitle">Browse the catalog and keep prices up to date.</p>
+        </div>
+        <a th:if="${canManage}" class="btn btn-primary" th:href="@{/products/new}">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> New product
+        </a>
+    </div>
+
+    <!-- Totals per type; each card filters the list -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a class="card stat-card h-100" th:href="@{/products}" th:classappend="${type == null} ? 'active'">
+                <span class="icon-tile" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+                <span>
+                    <span class="stat-label d-block">All products</span>
+                    <span class="stat-value num d-block" th:text="${totalCount}">0</span>
+                </span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3" th:each="t : ${types}">
+            <a class="card stat-card h-100" th:href="@{/products(type=${t})}" th:classappend="${type == t} ? 'active'">
+                <span class="icon-tile" aria-hidden="true"><i class="bi" th:classappend="${t.icon}"></i></span>
+                <span>
+                    <span class="stat-label d-block" th:text="${t.label + 's'}">Laptops</span>
+                    <span class="stat-value num d-block" th:text="${typeCounts.get(t)}">0</span>
+                </span>
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <form class="toolbar" th:action="@{/products}" method="get" role="search">
+                <div class="input-group search">
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input type="search" class="form-control" name="q" th:value="${q}"
+                           placeholder="Search brand or model" aria-label="Search brand or model">
+                </div>
+                <select class="form-select" name="type" aria-label="Product type" data-autosubmit>
+                    <option value="">All types</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}" th:selected="${t == type}">Laptop</option>
+                </select>
+                <select class="form-select" name="sort" aria-label="Sort by" data-autosubmit>
+                    <option th:each="s : ${sorts}" th:value="${s}" th:text="${s.label}" th:selected="${s == sort}">Newest</option>
+                </select>
+                <button type="submit" class="btn btn-light">Apply</button>
+                <a th:if="${filtered}" class="btn btn-link text-secondary text-decoration-none px-1" th:href="@{/products}">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Clear
+                </a>
+            </form>
+        </div>
+
+        <div class="table-responsive" th:unless="${products.empty}">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Year</th>
+                    <th scope="col" class="text-end">Price</th>
+                    <th scope="col" class="text-end" th:if="${canManage}"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${products}">
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="icon-tile icon-tile-sm" aria-hidden="true"><i class="bi" th:classappend="${p.productType.icon}"></i></span>
+                            <div>
+                                <div class="cell-title" th:text="${p.model}">MacBook Pro 14</div>
+                                <div class="cell-subtitle" th:text="${p.brand}">Apple</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-soft">
+                            <i class="bi" th:classappend="${p.productType.icon}" aria-hidden="true"></i>
+                            <span th:text="${p.productType.label}">Laptop</span>
+                        </span>
+                    </td>
+                    <td class="num" th:text="${p.year}">2025</td>
+                    <td class="text-end num fw-semibold text-nowrap"
+                        th:text="${#numbers.formatDecimal(p.price, 1, 'WHITESPACE', 2, 'COMMA') + ' €'}">1 999,00 €</td>
+                    <td th:if="${canManage}">
+                        <div class="actions">
+                            <a class="btn btn-icon" th:href="@{/products/{id}/edit(id=${p.id})}"
+                               th:aria-label="|Edit ${p.displayName}|" th:title="|Edit ${p.displayName}|">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            <form th:action="@{/products/{id}/delete(id=${p.id})}" method="post"
+                                  th:data-confirm="|${p.displayName} will be permanently removed from the catalog.|"
+                                  th:data-confirm-title="|Delete ${p.model}?|" data-confirm-action="Delete product">
+                                <button type="submit" class="btn btn-icon btn-icon-danger"
+                                        th:aria-label="|Delete ${p.displayName}|" th:title="|Delete ${p.displayName}|">
+                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${products.empty}">
+            <span class="icon-tile" aria-hidden="true"><i class="bi" th:classappend="${filtered} ? 'bi-search' : 'bi-inbox'"></i></span>
+            <h2 class="h5 fw-semibold" th:text="${filtered} ? 'No matching products' : 'No products yet'">No products yet</h2>
+            <p class="text-secondary mb-4" th:if="${filtered}">Try another search or clear the filters.</p>
+            <p class="text-secondary mb-4" th:unless="${filtered}">Products you add will appear here.</p>
+            <a th:if="${filtered}" class="btn btn-light" th:href="@{/products}">Clear filters</a>
+            <a th:if="${!filtered and canManage}" class="btn btn-primary" th:href="@{/products/new}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add the first product
+            </a>
+        </div>
+
+        <div class="card-footer bg-transparent d-flex flex-wrap gap-2 align-items-center justify-content-between py-3 px-4"
+             th:if="${products.totalElements > 0}">
+            <span th:replace="~{fragments/components :: pageSummary(${products}, 'products')}"></span>
+            <nav th:replace="~{fragments/components :: pagination(${products}, ${pageBaseUrl})}"></nav>
+        </div>
+    </div>
+</main>
+</body>
+</html>

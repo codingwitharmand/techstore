@@ -19,19 +19,35 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache Maven dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-maven
+      - name: Build and test
+        run: mvn -B verify
 
-      - name: Build with Maven
-        run: mvn clean package -Dspring.profiles=dev
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: techstore-jar
+          path: target/techstore.jar
+          retention-days: 7
+
+  deploy:
+    needs: build
+    # Deploy only pushes to develop, never pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get the build
+        uses: actions/download-artifact@v4
+        with:
+          name: techstore-jar
+          path: target
 
       - name: Copy files via SSH
         uses: appleboy/scp-action@v0.1.7
@@ -39,7 +55,7 @@ jobs:
           host: ${{ secrets.VPS_IP }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "target/*.jar,docker-compose.yml,Dockerfile"
+          source: "target/techstore.jar,docker-compose.yml,Dockerfile,.dockerignore"
           target: /opt/techstore
           strip_components: 0
 
@@ -50,9 +66,12 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -e
             cd /opt/techstore
-            docker-compose down || true
-            docker-compose pull
-            docker-compose up --build -d
+            if [ ! -f .env ]; then
+              echo "Missing /opt/techstore/.env (copy .env.example from the repository and fill it in)" >&2
+              exit 1
+            fi
+            docker-compose up --build -d --remove-orphans
             docker image prune -f
-            docker ps
+            docker-compose ps

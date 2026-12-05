@@ -1,0 +1,5 @@
+# Production: no sample data, quiet logs. Credentials come from the environment (see .env.example).
+logging:
+  level:
+    root: INFO
+    org.hibernate: WARN

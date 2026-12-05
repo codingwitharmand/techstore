@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, 'profile')}">
+<head>
+    <title>Your profile · TechStore</title>
+</head>
+<body>
+<main>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Your profile</h1>
+            <p class="page-subtitle">Your personal details and password.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body p-4 text-center">
+                    <span class="avatar avatar-lg mb-3" aria-hidden="true" th:text="${account.initials}">AD</span>
+                    <div class="fw-semibold fs-5" th:text="${account.fullName}">Administrator</div>
+                    <div class="text-secondary small mb-3" th:text="'@' + ${account.username}">@admin</div>
+                    <span class="badge-soft badge-primary">
+                        <i class="bi" th:classappend="${account.role.icon}" aria-hidden="true"></i>
+                        <span th:text="${account.role.label}">Administrator</span>
+                    </span>
+                    <p class="small text-secondary mt-2 mb-0" th:text="${account.role.description}">Full access</p>
+                </div>
+                <div class="card-footer bg-transparent p-4">
+                    <dl class="meta-list">
+                        <dt>Email</dt>
+                        <dd class="text-break" th:text="${account.email}">admin@techstore.local</dd>
+                        <dt>Member since</dt>
+                        <dd th:text="${@dates.date(account.createdAt)}">1 Jan 2026</dd>
+                        <dt>Last sign-in</dt>
+                        <dd th:text="${account.lastLoginAt == null} ? 'Never' : ${@dates.format(account.lastLoginAt)}">Never</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <form class="card" th:action="@{/profile}" th:object="${profile}" method="post" novalidate data-submit-guard>
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-person text-secondary" aria-hidden="true"></i>
+                    <h2 class="card-title-sm">Personal information</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="fullName">Full name</label>
+                            <input type="text" class="form-control" th:field="*{fullName}" th:errorclass="is-invalid"
+                                   maxlength="100" autocomplete="name" required>
+                            <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="email">Email</label>
+                            <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid"
+                                   maxlength="255" autocomplete="email" required>
+                            <div class="invalid-feedback" th:errors="*{email}"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end py-3 px-4">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
+                </div>
+            </form>
+
+            <form class="card" th:action="@{/profile/password}" th:object="${passwordForm}" method="post" novalidate data-submit-guard>
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-key text-secondary" aria-hidden="true"></i>
+                    <h2 class="card-title-sm">Change password</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label" for="currentPassword">Current password</label>
+                        <input type="password" class="form-control" id="currentPassword" name="currentPassword"
+                               th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid'"
+                               autocomplete="current-password" required>
+                        <div class="invalid-feedback" th:errors="*{currentPassword}"></div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="newPassword">New password</label>
+                            <div class="input-group has-validation">
+                                <input type="password" class="form-control" id="newPassword" name="newPassword"
+                                       th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"
+                                       autocomplete="new-password" minlength="8" maxlength="72" required>
+                                <button class="btn btn-light" type="button" data-toggle-password="newPassword" aria-label="Show password">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </button>
+                                <div class="invalid-feedback" th:errors="*{newPassword}"></div>
+                            </div>
+                            <div class="form-text">At least 8 characters.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="confirmPassword">Confirm new password</label>
+                            <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
+                                   th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid'"
+                                   autocomplete="new-password" maxlength="72" required>
+                            <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end py-3 px-4">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check" aria-hidden="true"></i> Update password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

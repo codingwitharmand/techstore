@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, '')}">
+<head><title>Error · TechStore</title></head>
+<body>
+<main>
+    <div th:replace="~{fragments/error-page :: body('bi-exclamation-octagon', ${status},
+         ${status != null and status >= 400 and status < 500} ? 'Request not valid' : 'Something went wrong',
+         ${status != null and status >= 400 and status < 500} ? 'The request could not be processed. Go back and try again.'
+                                     : 'An unexpected error occurred. Please try again in a moment.')}"></div>
+</main>
+</body>
+</html>

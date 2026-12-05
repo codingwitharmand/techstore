@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, '')}">
+<head><title>Access denied · TechStore</title></head>
+<body>
+<main>
+    <div th:replace="~{fragments/error-page :: body('bi-shield-lock', '403', 'Access denied',
+         'Your role does not allow this action. Ask an administrator if you need access.')}"></div>
+</main>
+</body>
+</html>

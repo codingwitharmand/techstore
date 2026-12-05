@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, 'products')}">
+<head>
+    <title th:text="${existing == null} ? 'New product · TechStore' : 'Edit product · TechStore'">Product · TechStore</title>
+</head>
+<body>
+<main>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/products}">Products</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${existing == null} ? 'New' : ${existing.displayName}">New</li>
+        </ol>
+    </nav>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title" th:text="${existing == null} ? 'New product' : 'Edit product'">New product</h1>
+            <p class="page-subtitle" th:text="${existing == null} ? 'Add a device to the catalog.' : 'Update the details of ' + ${existing.displayName} + '.'">
+                Add a device to the catalog.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form class="card" novalidate data-submit-guard
+                  th:action="${existing == null} ? @{/products} : @{/products/{id}(id=${existing.id})}"
+                  th:object="${product}" method="post">
+                <div class="card-body p-4">
+                    <div class="alert alert-danger d-flex gap-2 align-items-center" role="alert" th:if="${#fields.hasErrors('*')}">
+                        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                        Please correct the highlighted fields.
+                    </div>
+
+                    <fieldset class="mb-4">
+                        <legend class="form-label fs-6">Type</legend>
+                        <div class="choice-grid" th:classappend="${#fields.hasErrors('productType')} ? 'is-invalid-group'">
+                            <div th:each="t : ${types}">
+                                <input type="radio" class="btn-check" th:field="*{productType}" th:value="${t}">
+                                <label class="choice-card align-items-center" th:for="${#ids.prev('productType')}">
+                                    <i class="bi choice-icon" th:classappend="${t.icon}" aria-hidden="true"></i>
+                                    <span class="choice-title" th:text="${t.label}">Laptop</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('productType')}" th:errors="*{productType}"></div>
+                    </fieldset>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="brand">Brand</label>
+                            <input type="text" class="form-control" th:field="*{brand}" th:errorclass="is-invalid"
+                                   maxlength="100" placeholder="e.g. Apple" autocomplete="off" required>
+                            <div class="invalid-feedback" th:errors="*{brand}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="model">Model</label>
+                            <input type="text" class="form-control" th:field="*{model}" th:errorclass="is-invalid"
+                                   maxlength="150" placeholder="e.g. MacBook Pro 14" autocomplete="off" required>
+                            <div class="invalid-feedback" th:errors="*{model}"></div>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="price">Price</label>
+                            <div class="input-group has-validation">
+                                <input type="number" class="form-control num" th:field="*{price}" th:errorclass="is-invalid"
+                                       min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required>
+                                <span class="input-group-text">€</span>
+                                <div class="invalid-feedback" th:errors="*{price}"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="year">Release year</label>
+                            <input type="number" class="form-control num" th:field="*{year}" th:errorclass="is-invalid"
+                                   th:min="${minYear}" th:max="${maxYear}" step="1" inputmode="numeric"
+                                   th:placeholder="${maxYear - 1}" required>
+                            <div class="invalid-feedback" th:errors="*{year}"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end gap-2 py-3 px-4">
+                    <a class="btn btn-light" th:href="@{/products}">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2" aria-hidden="true"></i>
+                        <span th:text="${existing == null} ? 'Add product' : 'Save changes'">Save</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card" th:if="${existing != null}">
+                <div class="card-body p-4">
+                    <h2 class="section-title">Details</h2>
+                    <dl class="meta-list">
+                        <dt>Added</dt>
+                        <dd th:text="${@dates.format(existing.createdAt)}">1 Jan 2026</dd>
+                        <dt>Last updated</dt>
+                        <dd th:text="${@dates.format(existing.updatedAt)}">1 Jan 2026</dd>
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent px-4 py-3">
+                    <form th:action="@{/products/{id}/delete(id=${existing.id})}" method="post"
+                          th:data-confirm="|${existing.displayName} will be permanently removed from the catalog.|"
+                          th:data-confirm-title="|Delete ${existing.model}?|" data-confirm-action="Delete product">
+                        <button type="submit" class="btn btn-link text-danger text-decoration-none p-0">
+                            <i class="bi bi-trash3" aria-hidden="true"></i> Delete this product
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="card" th:if="${existing == null}">
+                <div class="card-body p-4">
+                    <div class="d-flex gap-3">
+                        <span class="icon-tile icon-tile-sm" aria-hidden="true"><i class="bi bi-lightbulb"></i></span>
+                        <div>
+                            <h2 class="h6 fw-semibold mb-1">Tips</h2>
+                            <p class="small text-secondary mb-0">Use the manufacturer's model name so the product is easy to find.
+                                Prices are in euros, with up to two decimals.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

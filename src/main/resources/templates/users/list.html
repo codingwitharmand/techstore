@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main}, 'users')}">
+<head>
+    <title>Users · TechStore</title>
+</head>
+<body>
+<main>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Users</h1>
+            <p class="page-subtitle">Manage who can sign in and what they can do.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/admin/users/new}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i> New user
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <form class="toolbar" th:action="@{/admin/users}" method="get" role="search">
+                <div class="input-group search">
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input type="search" class="form-control" name="q" th:value="${q}"
+                           placeholder="Search name, username or email" aria-label="Search users">
+                </div>
+                <button type="submit" class="btn btn-light">Search</button>
+                <a th:if="${q != null and !#strings.isEmpty(q)}" class="btn btn-link text-secondary text-decoration-none px-1"
+                   th:href="@{/admin/users}"><i class="bi bi-x-circle" aria-hidden="true"></i> Clear</a>
+            </form>
+        </div>
+
+        <div class="table-responsive" th:unless="${users.empty}">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">User</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Last sign-in</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}" th:with="self=${u.username == #authentication.name}">
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="avatar" aria-hidden="true" th:text="${u.initials}">AD</span>
+                            <div class="min-w-0">
+                                <div class="cell-title">
+                                    <span th:text="${u.fullName}">Administrator</span>
+                                    <span class="badge-soft badge-muted ms-1" th:if="${self}">You</span>
+                                </div>
+                                <div class="cell-subtitle text-truncate">
+                                    <span th:text="'@' + ${u.username}">@admin</span> ·
+                                    <span th:text="${u.email}">admin@techstore.local</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-soft" th:classappend="${u.role.name() == 'ADMIN'} ? 'badge-primary'">
+                            <i class="bi" th:classappend="${u.role.icon}" aria-hidden="true"></i>
+                            <span th:text="${u.role.label}">Administrator</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span th:if="${!u.enabled}" class="badge-soft badge-muted"><span class="status-dot"></span> Disabled</span>
+                        <span th:if="${u.enabled and u.locked}" class="badge-soft badge-warning"
+                              th:title="|Locked until ${@dates.format(u.lockedUntil)}|">
+                            <i class="bi bi-lock" aria-hidden="true"></i> Locked</span>
+                        <span th:if="${u.enabled and !u.locked}" class="badge-soft badge-success"><span class="status-dot"></span> Active</span>
+                    </td>
+                    <td class="text-secondary small" th:text="${u.lastLoginAt == null} ? 'Never' : ${@dates.format(u.lastLoginAt)}">Never</td>
+                    <td>
+                        <div class="actions">
+                            <form th:if="${u.locked}" th:action="@{/admin/users/{id}/unlock(id=${u.id})}" method="post">
+                                <button type="submit" class="btn btn-icon" th:aria-label="|Unlock ${u.username}|" th:title="|Unlock ${u.username}|">
+                                    <i class="bi bi-unlock" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                            <a class="btn btn-icon" th:href="@{/admin/users/{id}/edit(id=${u.id})}"
+                               th:aria-label="|Edit ${u.username}|" th:title="|Edit ${u.username}|">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            <form th:unless="${self}" th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post"
+                                  th:data-confirm="|${u.fullName} (${u.username}) will lose access immediately. This can not be undone.|"
+                                  th:data-confirm-title="|Delete ${u.username}?|" data-confirm-action="Delete user">
+                                <button type="submit" class="btn btn-icon btn-icon-danger"
+                                        th:aria-label="|Delete ${u.username}|" th:title="|Delete ${u.username}|">
+                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${users.empty}">
+            <span class="icon-tile" aria-hidden="true"><i class="bi bi-people"></i></span>
+            <h2 class="h5 fw-semibold">No matching users</h2>
+            <p class="text-secondary mb-4">Try another name, username or email.</p>
+            <a class="btn btn-light" th:href="@{/admin/users}">Clear search</a>
+        </div>
+
+        <div class="card-footer bg-transparent d-flex flex-wrap gap-2 align-items-center justify-content-between py-3 px-4"
+             th:if="${users.totalElements > 0}">
+            <span th:replace="~{fragments/components :: pageSummary(${users}, 'users')}"></span>
+            <nav th:replace="~{fragments/components :: pagination(${users}, ${pageBaseUrl})}"></nav>
+        </div>
+    </div>
+</main>
+</body>
+</html>
