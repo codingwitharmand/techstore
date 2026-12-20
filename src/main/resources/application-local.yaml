@@ -1,9 +1,9 @@
-# Run from the IDE against a MySQL on this machine.
+# Run from the IDE against a PostgreSQL on this machine.
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/tech_store
-    username: root
-    password: rootroot
+    url: jdbc:postgresql://localhost:5432/tech_store
+    username: techstore
+    password: techstore
   flyway:
     locations: classpath:db/migration,classpath:db/seed
   jpa:

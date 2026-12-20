@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Spring Boot 3.5 on Java 21, Maven, server-rendered Thymeleaf with Bootstrap 5.3 and Bootstrap Icons, served as webjars (no CDN), MySQL with Flyway, Spring Security, and Lombok.
+Spring Boot 3.5 on Java 21, Maven, server-rendered Thymeleaf with Bootstrap 5.3 and Bootstrap Icons, served as webjars (no CDN), PostgreSQL with Flyway, Spring Security, and Lombok.
 
 ## Commands
 
@@ -14,8 +14,8 @@ Use `mvn`: `./mvnw` does not work because the `.mvn/wrapper` directory is missin
 mvn -B verify                                   # compile + tests + package -> target/techstore.jar (same as CI)
 mvn test -Dtest=TechstoreApplicationTests                       # one test class
 mvn test -Dtest=TechstoreApplicationTests#accountIsLockedAfterRepeatedFailures   # one test method
-mvn spring-boot:run -Dspring-boot.run.profiles=local            # run against local MySQL (localhost:3306/tech_store, root/rootroot)
-cp .env.example .env && mvn -B verify && docker-compose up --build -d   # full stack; MySQL on 127.0.0.1:3308
+mvn spring-boot:run -Dspring-boot.run.profiles=local            # run against local PostgreSQL (localhost:5432/tech_store, techstore/techstore)
+cp .env.example .env && mvn -B verify && docker-compose up --build -d   # full stack; PostgreSQL on 127.0.0.1:5433
 ```
 
 The project has no linter or formatter.
@@ -52,13 +52,12 @@ Conventions that apply across the code:
 
 ### Database
 - **Flyway owns the schema:** Migrations live in `db/migration` (`V{n}__*.sql`), and Hibernate runs with `ddl-auto: validate`. Every entity change needs a new migration: never edit an applied one.
-- **Legacy databases:** `baseline-on-migrate` with `baseline-version: 1` lets a database that the old Hibernate `ddl-auto` created upgrade in place.
 - **Sample data:** `db/seed/R__seed_dev_products.sql` (a repeatable migration) runs only with the `local` and `dev` profiles, which add `classpath:db/seed` to `spring.flyway.locations`.
 - **Profiles:** `application.yaml` holds the shared settings and reads its env vars. `local`, `dev` and `prod` only override what differs.
 
 ### Tests
 - **Single test class:** `TechstoreApplicationTests` is one `@SpringBootTest` + MockMvc integration class. It runs with profile `test` and is `@Transactional`, so each test rolls back.
-- **Database:** The `test` profile uses in-memory H2 in MySQL mode with **Flyway disabled** and `ddl-auto: create-drop`. Migrations are therefore not exercised by tests: check SQL against MySQL by hand.
+- **Database:** The `test` profile uses in-memory H2 in PostgreSQL mode with **Flyway disabled** and `ddl-auto: create-drop`. Migrations are therefore not exercised by tests: check SQL against PostgreSQL by hand (run the `local` profile).
 - **Admin:** The test admin password is `admin-test-password`.
 - **Patterns:** Use `@WithMockUser(roles=…)` for role checks, and add `.with(csrf())` on every POST.
 

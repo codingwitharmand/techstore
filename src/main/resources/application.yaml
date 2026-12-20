@@ -3,7 +3,7 @@ spring:
   application:
     name: techstore
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/techstore}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/techstore}
     username: ${SPRING_DATASOURCE_USERNAME:techstore}
     password: ${SPRING_DATASOURCE_PASSWORD:}
     hikari:
@@ -18,9 +18,6 @@ spring:
         jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
-    # Databases created by the old Hibernate ddl-auto already have the product table (migration V1).
-    baseline-on-migrate: true
-    baseline-version: 1
   web:
     resources:
       chain:

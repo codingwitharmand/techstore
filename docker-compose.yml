@@ -2,29 +2,28 @@
 name: techstore
 
 volumes:
-  mysql-data:
+  postgres-data:
 
 networks:
   techstore:
 
 services:
-  mysqldb:
-    image: mysql:9.7
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
     # Reachable from the host only (for backups / admin tools), never from outside.
     ports:
-      - "127.0.0.1:3308:3306"
+      - "127.0.0.1:5433:5432"
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-techstore}
-      MYSQL_USER: ${MYSQL_USER:-techstore_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-techstore}
+      POSTGRES_USER: ${POSTGRES_USER:-techstore_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     networks:
       - techstore
     volumes:
-      - mysql-data:/var/lib/mysql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -37,13 +36,13 @@ services:
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
-      mysqldb:
+      postgres:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/${MYSQL_DATABASE:-techstore}
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-techstore_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-techstore}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-techstore_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
       APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@techstore.local}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}

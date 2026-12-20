@@ -1,7 +1,7 @@
 # Tech Store - Spring Boot Web App
 
 Tech Store is a web application to manage a catalog of tech products (laptops, smartphones, tablets).
-It is built with Spring Boot 3.5, Thymeleaf and Bootstrap 5.3 (with Bootstrap Icons), stores its data in MySQL,
+It is built with Spring Boot 3.5, Thymeleaf and Bootstrap 5.3 (with Bootstrap Icons), stores its data in PostgreSQL,
 and ships with Docker Compose and a GitHub Actions pipeline.
 
 ## Features
@@ -49,7 +49,7 @@ Users can sign in with their username or their email.
 
 ### Running from the IDE
 
-Start the app with the `local` profile. It uses the MySQL database configured in `application-local.yaml`
+Start the app with the `local` profile. It uses the PostgreSQL database configured in `application-local.yaml`
 and loads sample products.
 
 ---
@@ -60,7 +60,7 @@ Settings are read from environment variables (in Docker, from the `.env` file; s
 
 | Variable | Purpose |
 | --- | --- |
-| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | MySQL database and credentials |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL database and credentials |
 | `SPRING_PROFILES_ACTIVE` | `prod` (default) or `dev` |
 | `APP_PORT` | Port published on the host (default `8080`) |
 | `APP_ADMIN_USERNAME`, `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | First administrator, created only when there are no users |
@@ -70,7 +70,7 @@ Settings are read from environment variables (in Docker, from the `.env` file; s
 
 ### Profiles
 
-- **`local`**: development from the IDE against a local MySQL, with sample products and no template caching.
+- **`local`**: development from the IDE against a local PostgreSQL, with sample products and no template caching.
 - **`dev`**: same as production plus the sample products and verbose logs.
 - **`prod`**: no sample data, quiet logs.
 
